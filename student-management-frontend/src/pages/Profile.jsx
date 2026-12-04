@@ -1,89 +1,62 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { changePasswordSchema } from "../utils/validationSchemas";
 import { useAuth } from "../context/AuthContext";
 import { changePassword } from "../api/authApi";
+import toast from "react-hot-toast";
+import PasswordStrengthMeter from "../components/PasswordStrengthMeter";
 
 const Profile = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
 
-  const [form, setForm] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
+  const [loading, setLoading] = useState(false);
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+  });
+  
+  const newPassword = useWatch({
+    control,
+    name: "newPassword",
   });
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setForm((current) => ({
-      ...current,
-      [name]: value,
-    }));
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
-    setError("");
-    setSuccess("");
-
-    if (form.newPassword !== form.confirmPassword) {
-      setError(
-        "New password and confirm password do not match."
-      );
-      return;
-    }
-
-    if (form.newPassword.length < 8) {
-      setError(
-        "New password must be at least 8 characters."
-      );
-      return;
-    }
+  const onSubmit = async (data) => {
+    setLoading(true);
 
     try {
-      setLoading(true);
+      await changePassword(data);
 
-      await changePassword(form);
+      toast.success("Password changed successfully. Please login again.");
 
-      setSuccess(
-        "Password changed successfully. Please login again."
-      );
-
-      setForm({
-        currentPassword: "",
-        newPassword: "",
-        confirmPassword: "",
-      });
+      reset();
 
       setTimeout(() => {
         logout();
         window.location.href = "/login";
       }, 1500);
     } catch (err) {
-      console.error(
-        "Change password error:",
-        err
-      );
+      console.error("Change password error:", err);
 
       if (err.response?.status === 400) {
-        setError(
-          err.response?.data?.message ||
-            "Invalid password request."
-        );
+        toast.error(err.response?.data?.message || "Invalid password request.");
       } else if (err.response?.status === 401) {
-        setError(
-          "Your login session has expired. Please login again."
-        );
+        toast.error("Your login session has expired. Please login again.");
       } else {
-        setError(
-          "Unable to change password. Please try again."
-        );
+        toast.error("Unable to change password. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -92,186 +65,101 @@ const Profile = () => {
 
   return (
     <div className="page-container">
-
-      {/* Page Header */}
       <div className="page-header">
-
         <h1>My Profile</h1>
-
-        <p>
-          View your account information.
-        </p>
-
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => navigate(-1)}
-        >
+        <p>View your account information.</p>
+        <button type="button" className="btn btn-secondary" onClick={() => navigate(-1)}>
           ← Back
         </button>
-
       </div>
 
-      {/* Profile Information */}
       <div className="profile-card">
-
         <div className="profile-avatar">
-          {(user?.username || "U")
-            .charAt(0)
-            .toUpperCase()}
+          {(user?.username || "U").charAt(0).toUpperCase()}
         </div>
 
         <div className="profile-info">
-
           <div className="profile-field">
-            <span className="profile-label">
-              Username
-            </span>
-
-            <span className="profile-value">
-              {user?.username || "-"}
-            </span>
+            <span className="profile-label">Username</span>
+            <span className="profile-value">{user?.username || "-"}</span>
           </div>
 
           <div className="profile-field">
-            <span className="profile-label">
-              Role
-            </span>
-
-            <span className="profile-role">
-              {user?.role || "USER"}
-            </span>
+            <span className="profile-label">Role</span>
+            <span className="profile-role">{user?.role || "USER"}</span>
           </div>
 
           <div className="profile-field">
-            <span className="profile-label">
-              Account Status
-            </span>
-
-            <span className="profile-status">
-              APPROVED
-            </span>
+            <span className="profile-label">Account Status</span>
+            <span className="profile-status">APPROVED</span>
           </div>
-
         </div>
       </div>
 
-      {/* Change Password */}
       <div className="content-card profile-password-card">
-
         <div className="content-card-header">
           <div>
-
             <h2>Change Password</h2>
-
-            <p
-              style={{
-                marginTop: "5px",
-                color: "#64748b",
-                fontSize: "14px",
-              }}
-            >
+            <p style={{ marginTop: "5px", color: "#64748b", fontSize: "14px" }}>
               Update your account password securely.
             </p>
-
           </div>
         </div>
 
-        {error && (
-          <div className="alert alert-error">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="alert alert-success">
-            {success}
-          </div>
-        )}
-
-        <form
-          className="profile-password-form"
-          onSubmit={handleSubmit}
-        >
-
+        <form className="profile-password-form" onSubmit={handleSubmit(onSubmit)}>
           <div className="form-group">
-
-            <label htmlFor="currentPassword">
-              Current Password
-            </label>
-
+            <label htmlFor="currentPassword">Current Password</label>
             <input
               id="currentPassword"
               name="currentPassword"
               type="password"
-              value={form.currentPassword}
-              onChange={handleChange}
               required
               autoComplete="current-password"
+              {...register("currentPassword")}
             />
-
+            {errors.currentPassword && (
+              <span className="text-red-600 text-sm mt-1">{errors.currentPassword.message}</span>
+            )}
           </div>
 
           <div className="form-group">
-
-            <label htmlFor="newPassword">
-              New Password
-            </label>
-
+            <label htmlFor="newPassword">New Password</label>
             <input
               id="newPassword"
               name="newPassword"
               type="password"
-              value={form.newPassword}
-              onChange={handleChange}
               required
-              minLength={8}
               autoComplete="new-password"
+              {...register("newPassword")}
             />
-
-            <small>
-              Minimum 8 characters.
-            </small>
-
+            {errors.newPassword && (
+              <span className="text-red-600 text-sm mt-1">{errors.newPassword.message}</span>
+            )}
+            <PasswordStrengthMeter password={newPassword} />
           </div>
 
           <div className="form-group">
-
-            <label htmlFor="confirmPassword">
-              Confirm New Password
-            </label>
-
+            <label htmlFor="confirmPassword">Confirm New Password</label>
             <input
               id="confirmPassword"
               name="confirmPassword"
               type="password"
-              value={form.confirmPassword}
-              onChange={handleChange}
               required
-              minLength={8}
               autoComplete="new-password"
+              {...register("confirmPassword")}
             />
-
+            {errors.confirmPassword && (
+              <span className="text-red-600 text-sm mt-1">{errors.confirmPassword.message}</span>
+            )}
           </div>
 
           <div className="profile-password-actions">
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={loading}
-            >
-              {loading
-                ? "Changing Password..."
-                : "Change Password"}
+            <button type="submit" className="btn btn-primary" disabled={loading}>
+              {loading ? "Changing Password..." : "Change Password"}
             </button>
-
           </div>
-
         </form>
-
       </div>
-
     </div>
   );
 };

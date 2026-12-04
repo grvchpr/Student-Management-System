@@ -1,0 +1,14 @@
+node_modules
+dist
+.env
+.env.local
+*.log
+.DS_Store
+.git
+.gitignore
+README.md
+vite.config.js
+tailwind.config.js
+postcss.config.js
+vitest.config.js
+coverage

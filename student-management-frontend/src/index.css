@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 /* ========================================
    Global Reset
 ======================================== */
@@ -548,6 +550,12 @@ tbody tr:hover {
   background: #fee2e2;
 
   color: #991b1b;
+}
+
+.status-badge.pending {
+  background: #fef3c7;
+
+  color: #92400e;
 }
 
 

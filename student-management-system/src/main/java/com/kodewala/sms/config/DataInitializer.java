@@ -23,11 +23,17 @@ public class DataInitializer implements CommandLineRunner {
     @Value("${app.admin.password:}")
     private String adminPassword;
 
+    @Value("${app.admin.email:}")
+    private String adminEmail;
+
     @Value("${app.user.username:}")
     private String userUsername;
 
     @Value("${app.user.password:}")
     private String userPassword;
+
+    @Value("${app.user.email:}")
+    private String userEmail;
 
     @Override
     public void run(String... args) {
@@ -46,8 +52,11 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
+        String email = (adminEmail != null && !adminEmail.isBlank()) ? adminEmail : adminUsername + "@test.local";
+
         User admin = User.builder()
                 .username(adminUsername)
+                .email(email)
                 .password(passwordEncoder.encode(adminPassword))
                 .role("ADMIN")
                 .status("APPROVED")
@@ -68,8 +77,11 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
+        String email = (userEmail != null && !userEmail.isBlank()) ? userEmail : userUsername + "@test.local";
+
         User user = User.builder()
                 .username(userUsername)
+                .email(email)
                 .password(passwordEncoder.encode(userPassword))
                 .role("USER")
                 .status("APPROVED")

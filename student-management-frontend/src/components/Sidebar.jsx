@@ -41,6 +41,9 @@ const Sidebar = () => {
           <li>
             <NavLink to="/profile">My Profile</NavLink>
           </li>
+          <li>
+            <NavLink to="/2fa-setup">Two-Factor Auth</NavLink>
+          </li>
         </ul>
       </nav>
     </aside>

@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -363,6 +365,38 @@ public class GlobalExceptionHandler {
 
         return "Database constraint violation";
     }
+    
+ // =========================
+ // 401 - Invalid Credentials
+ // =========================
+
+ @ExceptionHandler(BadCredentialsException.class)
+ public ResponseEntity<ErrorResponse> handleBadCredentials(
+         BadCredentialsException exception,
+         HttpServletRequest request) {
+
+     return buildResponse(
+             HttpStatus.UNAUTHORIZED,
+             "Invalid username or password",
+             request
+     );
+ }
+
+ // =========================
+ // 401 - Authentication Failure
+ // =========================
+
+ @ExceptionHandler(AuthenticationException.class)
+ public ResponseEntity<ErrorResponse> handleAuthenticationException(
+         AuthenticationException exception,
+         HttpServletRequest request) {
+
+     return buildResponse(
+             HttpStatus.UNAUTHORIZED,
+             "Authentication failed",
+             request
+     );
+ }
 
     // =========================
     // 500 - Unexpected Error

@@ -1,0 +1,14 @@
+target
+*.war
+*.jar
+.mvn
+mvnw
+mvnw.cmd
+.git
+.gitignore
+README.md
+Dockerfile
+docker-compose.yml
+.idea
+*.iml
+logs
