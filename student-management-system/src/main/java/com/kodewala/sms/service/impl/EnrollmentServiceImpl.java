@@ -1,7 +1,5 @@
 package com.kodewala.sms.service.impl;
 
-import java.time.LocalDate;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -22,8 +20,6 @@ import com.kodewala.sms.repository.CourseRepository;
 import com.kodewala.sms.repository.EnrollmentRepository;
 import com.kodewala.sms.repository.StudentRepository;
 import com.kodewala.sms.service.EnrollmentService;
-
-
 
 @Service
 public class EnrollmentServiceImpl
@@ -74,23 +70,26 @@ public class EnrollmentServiceImpl
             );
         }
 
-        Enrollment enrollment = Enrollment.builder()
-                .student(student)
-                .course(course)
-                .enrollmentDate(
-                        request.getEnrollmentDate() != null
-                                ? request.getEnrollmentDate()
-                                : LocalDate.now()
-                )
-                .status(
-                        request.getStatus() != null
-                                ? request.getStatus()
-                                : EnrollmentStatus.ACTIVE
-                )
-                .build();
+        Enrollment enrollment = new Enrollment();
+
+        enrollment.setStudent(student);
+        enrollment.setCourse(course);
+
+        enrollment.setEnrollmentDate(
+                request.getEnrollmentDate()
+        );
+
+        /*
+         * New enrollments always start as ACTIVE.
+         * Status changes are handled separately through
+         * updateEnrollmentStatus().
+         */
+        enrollment.setStatus(
+                EnrollmentStatus.ACTIVE
+        );
 
         Enrollment savedEnrollment =
-                enrollmentRepository.save(enrollment);
+                enrollmentRepository.saveAndFlush(enrollment);
 
         return mapToResponse(savedEnrollment);
     }

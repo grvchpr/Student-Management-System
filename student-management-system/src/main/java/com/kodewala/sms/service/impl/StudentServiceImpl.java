@@ -12,7 +12,9 @@ import com.kodewala.sms.dto.StudentRequest;
 import com.kodewala.sms.dto.StudentResponse;
 import com.kodewala.sms.entity.Student;
 import com.kodewala.sms.exception.DuplicateEmailException;
+import com.kodewala.sms.exception.ResourceConflictException;
 import com.kodewala.sms.exception.StudentNotFoundException;
+import com.kodewala.sms.repository.EnrollmentRepository;
 import com.kodewala.sms.repository.StudentRepository;
 import com.kodewala.sms.service.StudentService;
 import com.kodewala.sms.util.PageRequestUtil;
@@ -20,19 +22,36 @@ import com.kodewala.sms.util.PageRequestUtil;
 @Service
 public class StudentServiceImpl implements StudentService {
 
-    private final StudentRepository studentRepository;
+    private static final Set<String> ALLOWED_SORT_FIELDS =
+            Set.of(
+                    "id",
+                    "firstName",
+                    "lastName",
+                    "email",
+                    "dateOfBirth",
+                    "createdAt"
+            );
 
-    public StudentServiceImpl(StudentRepository studentRepository) {
+    private final StudentRepository studentRepository;
+    private final EnrollmentRepository enrollmentRepository;
+
+    public StudentServiceImpl(
+            StudentRepository studentRepository,
+            EnrollmentRepository enrollmentRepository) {
+
         this.studentRepository = studentRepository;
+        this.enrollmentRepository = enrollmentRepository;
     }
 
     @Override
     public StudentResponse createStudent(StudentRequest request) {
 
-        if (studentRepository.existsByEmail(request.getEmail())) {
+        String email = normalizeEmail(request.getEmail());
+
+        if (studentRepository.existsByEmail(email)) {
             throw new DuplicateEmailException(
                     "Student already exists with email: "
-                            + request.getEmail()
+                            + email
             );
         }
 
@@ -40,7 +59,7 @@ public class StudentServiceImpl implements StudentService {
 
         student.setFirstName(request.getFirstName());
         student.setLastName(request.getLastName());
-        student.setEmail(request.getEmail());
+        student.setEmail(email);
         student.setPhone(request.getPhone());
         student.setDateOfBirth(request.getDateOfBirth());
         student.setAddress(request.getAddress());
@@ -69,21 +88,12 @@ public class StudentServiceImpl implements StudentService {
             String sortBy,
             String direction) {
 
-        Set<String> allowedSortFields = Set.of(
-                "id",
-                "firstName",
-                "lastName",
-                "email",
-                "dateOfBirth",
-                "createdAt"
-        );
-
         Pageable pageable = PageRequestUtil.create(
                 page,
                 size,
                 sortBy,
                 direction,
-                allowedSortFields
+                ALLOWED_SORT_FIELDS
         );
 
         return studentRepository.findAll(pageable)
@@ -101,19 +111,21 @@ public class StudentServiceImpl implements StudentService {
                                 "Student not found with id: " + id
                         ));
 
+        String email = normalizeEmail(request.getEmail());
+
         if (studentRepository.existsByEmailAndIdNot(
-                request.getEmail(),
+                email,
                 id)) {
 
             throw new DuplicateEmailException(
                     "Another student already exists with email: "
-                            + request.getEmail()
+                            + email
             );
         }
 
         student.setFirstName(request.getFirstName());
         student.setLastName(request.getLastName());
-        student.setEmail(request.getEmail());
+        student.setEmail(email);
         student.setPhone(request.getPhone());
         student.setDateOfBirth(request.getDateOfBirth());
         student.setAddress(request.getAddress());
@@ -132,6 +144,12 @@ public class StudentServiceImpl implements StudentService {
                         new StudentNotFoundException(
                                 "Student not found with id: " + id
                         ));
+
+        if (enrollmentRepository.existsByStudentId(id)) {
+            throw new ResourceConflictException(
+                    "Student cannot be deleted because enrollments exist"
+            );
+        }
 
         studentRepository.delete(student);
     }
@@ -170,14 +188,11 @@ public class StudentServiceImpl implements StudentService {
                 )
                 .map(this::mapToResponse);
     }
-    
-    private static final Set<String> ALLOWED_SORT_FIELDS =
-            Set.of(
-                    "id",
-                    "firstName",
-                    "lastName",
-                    "email",
-                    "dateOfBirth",
-                    "createdAt"
-            );
+
+    private String normalizeEmail(String email) {
+
+        return email
+                .trim()
+                .toLowerCase();
+    }
 }
